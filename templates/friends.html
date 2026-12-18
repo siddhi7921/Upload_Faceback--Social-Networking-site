@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Faceback Friends{% endblock %}
+{% block content %}
+<div class="card friends-card">
+  <h2>Find Friends</h2>
+
+  <div class="friends-list">
+    {% for person in users %}
+      <form class="friend-row" method="post">
+        <input type="hidden" name="action" value="send_request" />
+        <input type="hidden" name="friend_id" value="{{ person['id'] }}" />
+        <span>{{ person['name'] }}</span>
+        <button type="submit">Send Request</button>
+      </form>
+    {% else %}
+      <p>No other users yet. Invite your friends to join Faceback!</p>
+    {% endfor %}
+  </div>
+
+  <h3>Pending Requests</h3>
+  <div class="friend-request-list">
+    {% for request in pending %}
+      <form class="friend-row" method="post">
+        <input type="hidden" name="action" value="respond_request" />
+        <input type="hidden" name="request_id" value="{{ request['id'] }}" />
+        <span>{{ request['sender_name'] }} wants to connect.</span>
+        <div class="request-actions">
+          <button type="submit" name="response" value="accepted">Accept</button>
+          <button type="submit" name="response" value="rejected" class="secondary-btn">Reject</button>
+        </div>
+      </form>
+    {% else %}
+      <p>No pending requests.</p>
+    {% endfor %}
+  </div>
+
+  <p><a href="{{ url_for('dashboard') }}">Back to dashboard</a></p>
+</div>
+{% endblock %}

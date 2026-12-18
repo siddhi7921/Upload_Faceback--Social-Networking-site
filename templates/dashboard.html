@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Faceback Dashboard{% endblock %}
+{% block content %}
+<main class="layout">
+  <aside class="left-panel card">
+    <div class="profile-card">
+      <img src="{{ url_for('uploaded_file', filename=user['profile_image'].replace('uploads/', '')) if user['profile_image'] and user['profile_image'].startswith('uploads/') else url_for('static', filename=user['profile_image'] or 'profile-pic.jpg') }}" alt="Profile" />
+      <h2>{{ user['name'] }}</h2>
+      <p>{{ user['email'] }}</p>
+    </div>
+    <div class="mini-section">
+      <h3>Online Friends</h3>
+      <ul>
+        {% for person in users %}
+          <li>{{ person['name'] }} <span class="online-dot">● online</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </aside>
+
+  <section class="center-panel">
+    <div class="composer card">
+      <h2>Update Status</h2>
+      <form method="post" enctype="multipart/form-data">
+        <input type="hidden" name="action" value="create_post" />
+        <textarea name="text" rows="4" placeholder="What's on your mind?"></textarea>
+        <div class="composer-actions">
+          <label class="upload-btn">
+            <input type="file" name="image" accept="image/*" />
+            Upload image
+          </label>
+          <button type="submit">Post</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="feed">
+      {% for post in posts %}
+        <article class="post">
+          <div class="post-header">
+            {% if post['profile_image'] and post['profile_image'].startswith('uploads/') %}
+              <img src="{{ url_for('uploaded_file', filename=post['profile_image'].replace('uploads/', '')) }}" alt="{{ post['name'] }}" />
+            {% else %}
+              <img src="{{ url_for('static', filename=post['profile_image'] or 'profile-pic.jpg') }}" alt="{{ post['name'] }}" />
+            {% endif %}
+            <div>
+              <strong>{{ post['name'] }}</strong><br />
+              <small>{{ post['email'] }}</small>
+            </div>
+          </div>
+          <div class="post-content">
+            <p>{{ post['text'] }}</p>
+            {% if post['image_path'] %}
+              <img src="{{ url_for('uploaded_file', filename=post['image_path'].replace('uploads/', '')) }}" alt="Post image" />
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <aside class="right-panel card">
+    <div class="mini-section">
+      <h3>Friend Requests</h3>
+      <ul>
+        {% for req in requests %}
+          <li>{{ req['sender_name'] }} wants to connect.</li>
+        {% else %}
+          <li>No pending requests.</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="mini-section">
+      <h3>Group Chat Preview</h3>
+      <ul>
+        {% for message in chat_messages %}
+          <li><strong>{{ message['name'] }}:</strong> {{ message['message'] }}</li>
+        {% else %}
+          <li>No messages yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </aside>
+</main>
+{% endblock %}

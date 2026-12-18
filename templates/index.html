@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Faceback - Social Networking Site{% endblock %}
+{% block content %}
+<div class="card landing-card">
+  <h2>Welcome to Faceback</h2>
+  <p>A complete social networking prototype built in Python with Flask: profile, feed, status updates, photo uploads, friend requests, and group chat.</p>
+  <div class="landing-actions">
+    <a href="{{ url_for('signup') }}"><button>Create Account</button></a>
+    <a href="{{ url_for('login') }}"><button class="secondary-btn">Login</button></a>
+  </div>
+</div>
+{% endblock %}

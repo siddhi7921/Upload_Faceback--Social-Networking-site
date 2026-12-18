@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faceback - Social Networking Site</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">f</span>
+      <span>Faceback</span>
+    </div>
+
+    <div class="search-wrap">
+      <input id="friendSearch" type="text" placeholder="Search friends..." />
+      <button id="searchBtn">Search</button>
+    </div>
+
+    <div class="nav-actions">
+      <button>Home</button>
+      <button>Messages</button>
+      <button>Notifications</button>
+      <button>Profile</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="left-panel card">
+      <div class="profile-card">
+        <img src="profile-pic.jpg" alt="Profile" />
+        <h2>Siddhinath Chakraborty</h2>
+        <p>Student • B.Tech in CSEAIML</p>
+      </div>
+
+      <div class="mini-section">
+        <h3>Online Friends</h3>
+        <ul id="onlineList"></ul>
+      </div>
+    </aside>
+
+    <section class="center-panel">
+      <div class="composer card">
+        <h2>Update Status</h2>
+        <textarea id="statusInput" rows="4" placeholder="What's on your mind?"></textarea>
+        <div class="composer-actions">
+          <label class="upload-btn">
+            <input id="uploadImage" type="file" accept="image/*" />
+            Upload image
+          </label>
+          <button id="postBtn">Post</button>
+        </div>
+        <div id="imagePreview"></div>
+      </div>
+
+      <div class="feed" id="feed"></div>
+    </section>
+
+    <aside class="right-panel card">
+      <div class="mini-section">
+        <h3>Friend Suggestions</h3>
+        <ul id="suggestionsList"></ul>
+      </div>
+
+      <div class="mini-section">
+        <h3>Groups</h3>
+        <ul>
+          <li>IT Students Circle</li>
+          <li>Rajkot Tech Meetup</li>
+          <li>Web Development Hub</li>
+        </ul>
+      </div>
+
+      <div class="mini-section">
+        <h3>Live Activity</h3>
+        <p id="liveMessage">No activity yet.</p>
+      </div>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

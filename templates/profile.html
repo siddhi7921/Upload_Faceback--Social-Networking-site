@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Faceback Profile{% endblock %}
+{% block content %}
+<div class="card profile-card-page">
+  <h2>Edit Profile</h2>
+
+  <div class="profile-preview-wrap">
+    {% if user['profile_image'] and user['profile_image'].startswith('uploads/') %}
+      <img id="profilePreview" class="profile-preview-image" src="{{ url_for('uploaded_file', filename=user['profile_image'].replace('uploads/', '')) }}" alt="Profile preview" />
+    {% else %}
+      <img id="profilePreview" class="profile-preview-image" src="{{ url_for('static', filename=user['profile_image'] or 'profile-pic.jpg') }}" alt="Profile preview" />
+    {% endif %}
+  </div>
+
+  <form method="post" enctype="multipart/form-data">
+    <input type="text" name="name" value="{{ user['name'] }}" required />
+    <input id="profileImageInput" type="file" name="profile_image" accept="image/*" />
+    <button type="submit">Save</button>
+  </form>
+  <p><a href="{{ url_for('dashboard') }}">Back to dashboard</a></p>
+</div>
+
+<script>
+  const input = document.getElementById('profileImageInput');
+  const preview = document.getElementById('profilePreview');
+  input?.addEventListener('change', function () {
+    const file = this.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      preview.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+</script>
+{% endblock %}

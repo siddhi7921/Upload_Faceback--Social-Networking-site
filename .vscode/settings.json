@@ -1,0 +1,8 @@
+{
+  "php.validate.enable": true,
+  "php.validate.executablePath": "C:/xampp/php/php.exe",
+  "php.debug.executablePath": "C:/xampp/php/php.exe",
+  "phpserver.phpPath": "C:/xampp/php/php.exe",
+  "codewindProfiling.showProfiling": false,
+  "liveServer.settings.port": 5501
+}

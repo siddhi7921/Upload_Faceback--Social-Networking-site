@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Faceback Group Chat{% endblock %}
+{% block content %}
+<div class="card chat-card">
+  <h2>Group Chat</h2>
+
+  <form method="post" class="chat-form">
+    <input type="hidden" name="room" value="general" />
+    <textarea name="message" rows="3" placeholder="Type your message..." required></textarea>
+    <button type="submit">Send</button>
+  </form>
+
+  <div id="chatMessages" class="chat-messages">
+    {% for message in messages %}
+      <div class="chat-message"><strong>{{ message['name'] }}:</strong> {{ message['message'] }}</div>
+    {% endfor %}
+  </div>
+
+  <p><a href="{{ url_for('dashboard') }}">Back to dashboard</a></p>
+</div>
+
+<script>
+  const chatMessages = document.getElementById('chatMessages');
+
+  async function refreshChat() {
+    const response = await fetch('{{ url_for("chat_refresh") }}');
+    const data = await response.json();
+    if (!data.messages || !chatMessages) return;
+    chatMessages.innerHTML = data.messages.map(
+      msg => `<div class="chat-message"><strong>${msg.name}:</strong> ${msg.message}</div>`
+    ).join('');
+  }
+
+  setInterval(refreshChat, 4000);
+</script>
+{% endblock %}

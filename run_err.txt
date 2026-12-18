@@ -1,0 +1,15 @@
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:5000
+Press CTRL+C to quit
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 233-096-586
+ * Detected change in 'C:\\Users\\91906\\OneDrive\\Desktop\\facebook new\\check_server.py', reloading
+Exception in thread Thread-1 (serve_forever):
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 233-096-586
+ * Detected change in 'C:\\Users\\91906\\OneDrive\\Desktop\\facebook new\\check_server.py', reloading
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 233-096-586

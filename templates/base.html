@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Faceback{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  {% if user %}
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">f</span>
+      <span>Faceback</span>
+    </div>
+    <div class="nav-actions">
+      <a href="{{ url_for('dashboard') }}"><button>Home</button></a>
+      <a href="{{ url_for('profile') }}"><button>Profile</button></a>
+      <a href="{{ url_for('friends') }}"><button>Friends</button></a>
+      <a href="{{ url_for('groupchat') }}"><button>Group Chat</button></a>
+      <a href="{{ url_for('logout') }}"><button>Logout</button></a>
+    </div>
+  </header>
+  {% endif %}
+
+  <main class="page">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-wrap">
+          {% for category, message in messages %}
+            <p class="flash flash-{{ category }}">{{ message }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
