@@ -9,6 +9,7 @@ Then open: http://127.0.0.1:5000
 import os
 import shutil
 import sqlite3
+import tempfile
 from datetime import datetime
 from functools import wraps
 
@@ -32,8 +33,9 @@ SEED_DB_PATH = os.path.join(BASE_DIR, "faceback.sqlite")
 BUNDLED_UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
 
 if os.getenv("VERCEL") or not os.access(BASE_DIR, os.W_OK):
-    DB_PATH = "/tmp/faceback.sqlite"
-    UPLOAD_DIR = "/tmp/faceback_uploads"
+    TMP_ROOT = tempfile.gettempdir()
+    DB_PATH = os.path.join(TMP_ROOT, "faceback.sqlite")
+    UPLOAD_DIR = os.path.join(TMP_ROOT, "faceback_uploads")
     if os.path.exists(SEED_DB_PATH) and not os.path.exists(DB_PATH):
         shutil.copyfile(SEED_DB_PATH, DB_PATH)
 else:
@@ -41,6 +43,46 @@ else:
     UPLOAD_DIR = BUNDLED_UPLOAD_DIR
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    profile_image TEXT DEFAULT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS posts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    text TEXT,
+    image_path TEXT DEFAULT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS friend_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    from_user_id INTEGER NOT NULL,
+    to_user_id INTEGER NOT NULL,
+    status TEXT DEFAULT 'pending',
+    created_at TEXT NOT NULL,
+    UNIQUE (from_user_id, to_user_id),
+    FOREIGN KEY (from_user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (to_user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    room TEXT NOT NULL,
+    message TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+"""
 
 app = Flask(__name__)
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "faceback-super-secret-key-change-in-production")
@@ -55,9 +97,12 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 def get_db():
     """Return a per-request SQLite connection."""
     if "db" not in g:
+        if os.getenv("VERCEL") and os.path.exists(SEED_DB_PATH) and not os.path.exists(DB_PATH):
+            shutil.copyfile(SEED_DB_PATH, DB_PATH)
         g.db = sqlite3.connect(DB_PATH)
         g.db.row_factory = sqlite3.Row
         g.db.execute("PRAGMA foreign_keys = ON")
+        g.db.executescript(SCHEMA)
     return g.db
 
 
@@ -97,11 +142,29 @@ def allowed_file(filename):
 # Auth helpers
 # --------------------------------------------------------------------------- #
 def current_user():
-    """Return the logged-in user row or None."""
+    """Return the logged-in user row or restore it on a fresh serverless worker."""
     uid = session.get("user_id")
-    if not uid:
+    email = session.get("user_email")
+    if not uid and not email:
         return None
-    return query("SELECT * FROM users WHERE id = ?", (uid,), one=True)
+    if uid:
+        user = query("SELECT * FROM users WHERE id = ?", (uid,), one=True)
+        if user:
+            return user
+    if email:
+        user = query("SELECT * FROM users WHERE email = ?", (email,), one=True)
+        if user:
+            session["user_id"] = user["id"]
+            return user
+        name = session.get("user_name") or email.split("@", 1)[0]
+        new_id = execute(
+            "INSERT INTO users (name, email, password_hash, profile_image, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (name, email, generate_password_hash("session-restored"), "profile-pic.jpg", now()),
+        )
+        session["user_id"] = new_id
+        return query("SELECT * FROM users WHERE id = ?", (new_id,), one=True)
+    return None
 
 
 def login_required(view):
@@ -168,6 +231,8 @@ def login():
         if user and check_password_hash(user["password_hash"], password):
             session.clear()
             session["user_id"] = user["id"]
+            session["user_email"] = user["email"]
+            session["user_name"] = user["name"]
             flash("Welcome back!", "success")
             return redirect(url_for("dashboard"))
 
@@ -261,6 +326,7 @@ def profile():
             "UPDATE users SET name = ?, profile_image = ? WHERE id = ?",
             (name, profile_image, user["id"]),
         )
+        session["user_name"] = name
         flash("Profile updated.", "success")
         return redirect(url_for("profile"))
 

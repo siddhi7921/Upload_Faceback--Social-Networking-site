@@ -26,9 +26,17 @@
     const response = await fetch('{{ url_for("chat_refresh") }}');
     const data = await response.json();
     if (!data.messages || !chatMessages) return;
-    chatMessages.innerHTML = data.messages.map(
-      msg => `<div class="chat-message"><strong>${msg.name}:</strong> ${msg.message}</div>`
-    ).join('');
+    chatMessages.replaceChildren(
+      ...data.messages.map((msg) => {
+        const row = document.createElement('div');
+        row.className = 'chat-message';
+        const author = document.createElement('strong');
+        author.textContent = `${msg.name}: `;
+        row.appendChild(author);
+        row.appendChild(document.createTextNode(msg.message));
+        return row;
+      })
+    );
   }
 
   setInterval(refreshChat, 4000);
