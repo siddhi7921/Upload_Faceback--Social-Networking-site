@@ -1,10 +1,7 @@
 node_modules/
-dist/
-build/
 .next/
-__pycache__/
-.venv/
+dist/
 .env
 .env.local
-.vercel/
-*.pyc
+prisma/*.db
+prisma/*.db-journal

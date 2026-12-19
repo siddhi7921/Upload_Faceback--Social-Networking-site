@@ -1,0 +1,1202 @@
+import type {
+  ActiveSessionRecord,
+  ActivityLogItem,
+  ConversationItem,
+  EventItem,
+  FriendTier,
+  GroupItem,
+  MarketplaceListingItem,
+  NotificationItem,
+  PageItem,
+  PostItem,
+  ReelItem,
+  SavedCollectionItem,
+  StoryItem,
+  UserProfile,
+} from "@/types/social";
+import { hashPassword } from "@/lib/auth";
+
+export interface FriendshipEdge {
+  id: string;
+  requesterId: string;
+  addresseeId: string;
+  status: "PENDING" | "ACCEPTED" | "DECLINED";
+  tier: FriendTier;
+  isFavorite: boolean;
+}
+
+export interface FacebackState {
+  users: Array<UserProfile & { passwordHash: string }>;
+  friendships: FriendshipEdge[];
+  follows: Array<{ followerId: string; followingId: string; isFavorite: boolean }>;
+  blocks: Array<{ blockerId: string; blockedId: string }>;
+  posts: PostItem[];
+  stories: StoryItem[];
+  reels: ReelItem[];
+  groups: GroupItem[];
+  pages: PageItem[];
+  listings: MarketplaceListingItem[];
+  events: EventItem[];
+  conversations: ConversationItem[];
+  notifications: NotificationItem[];
+  savedCollections: Record<string, SavedCollectionItem[]>;
+  activityLogs: ActivityLogItem[];
+  sessions: Record<string, ActiveSessionRecord[]>;
+  searchHistory: Record<string, string[]>;
+}
+
+const nowIso = () => new Date().toISOString();
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+const hoursFromNow = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
+const yearsAgo = (y: number) => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - y);
+  return d.toISOString();
+};
+
+export function createInitialState(): FacebackState {
+  const pwHash = hashPassword("Faceback@2026");
+
+  const users: Array<UserProfile & { passwordHash: string }> = [
+    {
+      userId: "usr_siddhi",
+      firstName: "Siddhinath",
+      lastName: "Chakraborty",
+      email: "siddhinath@faceback.dev",
+      phone: "+91 98765 43210",
+      passwordHash: pwHash,
+      username: "siddhinath",
+      displayName: "Siddhinath Chakraborty",
+      avatarUrl: "/images/siddhi-avatar.jpg",
+      coverUrl:
+        "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1400&q=80",
+      coverPositionY: 45,
+      bio: "B.Tech CSE (AI & ML) • Architecting full-stack web apps, real-time engines & ML products.",
+      pronouns: "he/him",
+      workplace: "Faceback Labs",
+      roleTitle: "Principal AI & Full-Stack Engineer",
+      education: "B.Tech in CSE (Artificial Intelligence & Machine Learning)",
+      currentCity: "Kolkata, India",
+      hometown: "West Bengal, India",
+      relationship: "Single",
+      website: "https://github.com/siddhi7921",
+      hobbies: ["AI Agents", "Next.js", "Street Photography", "Chess"],
+      travelPlans: ["Bengaluru", "Tokyo", "Zurich"],
+      favoriteQuotes: "Clean systems scale effortlessly; empathy makes products loved.",
+      featuredPhotos: [
+        "/images/siddhi-avatar.jpg",
+        "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=900&q=80",
+        "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=80",
+      ],
+      dateOfBirth: "2003-08-14",
+      gender: "MALE",
+      isOnline: true,
+      showActiveStatus: true,
+      twoFactorEnabled: true,
+      defaultPostAudience: "PUBLIC",
+      profileVisibility: "PUBLIC",
+      isDeactivated: false,
+      friendCount: 3,
+      followerCount: 1420,
+    },
+    {
+      userId: "usr_aanya",
+      firstName: "Aanya",
+      lastName: "Sen",
+      email: "aanya@faceback.dev",
+      passwordHash: pwHash,
+      username: "aanya.sen",
+      displayName: "Aanya Sen",
+      avatarUrl:
+        "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80",
+      coverUrl:
+        "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1400&q=80",
+      coverPositionY: 50,
+      bio: "Senior Product Designer • Motion Systems & Accessibility Advocate.",
+      pronouns: "she/her",
+      workplace: "PixelCraft Studio",
+      roleTitle: "Senior Product Designer",
+      education: "NID Ahmedabad",
+      currentCity: "Bengaluru, India",
+      hometown: "Kolkata, India",
+      relationship: "In a relationship",
+      website: "https://dribbble.com",
+      hobbies: ["Typography", "Watercolor", "Cycling"],
+      travelPlans: ["Kyoto", "Lisbon"],
+      favoriteQuotes: "Design is how it works.",
+      featuredPhotos: [
+        "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80",
+      ],
+      dateOfBirth: `1999-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`,
+      gender: "FEMALE",
+      isOnline: true,
+      showActiveStatus: true,
+      twoFactorEnabled: false,
+      defaultPostAudience: "FRIENDS",
+      profileVisibility: "PUBLIC",
+      isDeactivated: false,
+      friendCount: 2,
+      followerCount: 890,
+    },
+    {
+      userId: "usr_rohan",
+      firstName: "Rohan",
+      lastName: "Verma",
+      email: "rohan@faceback.dev",
+      passwordHash: pwHash,
+      username: "rohan.verma",
+      displayName: "Rohan Verma",
+      avatarUrl:
+        "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
+      coverUrl:
+        "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1400&q=80",
+      coverPositionY: 50,
+      bio: "Distributed Systems Engineer • PostgreSQL, Rust & Edge Computing.",
+      pronouns: "he/him",
+      workplace: "CloudScale Systems",
+      roleTitle: "Staff Backend Engineer",
+      education: "IIT Madras",
+      currentCity: "Hyderabad, India",
+      hometown: "Pune, India",
+      relationship: "Single",
+      website: "https://github.com",
+      hobbies: ["Open Source", "Running", "Espresso"],
+      travelPlans: ["Singapore"],
+      favoriteQuotes: "Measure twice, index once.",
+      featuredPhotos: [],
+      dateOfBirth: "2000-04-21",
+      gender: "MALE",
+      isOnline: true,
+      showActiveStatus: true,
+      twoFactorEnabled: true,
+      defaultPostAudience: "PUBLIC",
+      profileVisibility: "PUBLIC",
+      isDeactivated: false,
+      friendCount: 2,
+      followerCount: 540,
+    },
+    {
+      userId: "usr_maya",
+      firstName: "Maya",
+      lastName: "Patel",
+      email: "maya@faceback.dev",
+      passwordHash: pwHash,
+      username: "maya.patel",
+      displayName: "Maya Patel",
+      avatarUrl:
+        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+      coverUrl:
+        "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1400&q=80",
+      coverPositionY: 50,
+      bio: "Travel filmmaker & short-form video creator.",
+      pronouns: "she/her",
+      workplace: "WanderFrame Media",
+      roleTitle: "Creative Director",
+      education: "Mumbai University",
+      currentCity: "Mumbai, India",
+      hometown: "Surat, India",
+      relationship: "Single",
+      website: "",
+      hobbies: ["Cinematography", "Hiking", "Surfing"],
+      travelPlans: ["Ladakh", "Iceland"],
+      favoriteQuotes: "Collect moments, not things.",
+      featuredPhotos: [],
+      dateOfBirth: "2001-11-05",
+      gender: "FEMALE",
+      isOnline: true,
+      showActiveStatus: true,
+      twoFactorEnabled: false,
+      defaultPostAudience: "PUBLIC",
+      profileVisibility: "PUBLIC",
+      isDeactivated: false,
+      friendCount: 2,
+      followerCount: 2340,
+    },
+    {
+      userId: "usr_liam",
+      firstName: "Liam",
+      lastName: "Brooks",
+      email: "liam@faceback.dev",
+      passwordHash: pwHash,
+      username: "liam.brooks",
+      displayName: "Liam Brooks",
+      avatarUrl:
+        "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80",
+      coverUrl:
+        "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1400&q=80",
+      coverPositionY: 50,
+      bio: "Indie game dev & retro arcade speedrunner.",
+      pronouns: "he/him",
+      workplace: "PixelForge Indie",
+      roleTitle: "Gameplay Programmer",
+      education: "Georgia Tech",
+      currentCity: "Austin, TX",
+      hometown: "Seattle, WA",
+      relationship: "Single",
+      website: "",
+      hobbies: ["Speedrunning", "WebGL", "Synthesizers"],
+      travelPlans: ["Tokyo"],
+      favoriteQuotes: "60 FPS or bust.",
+      featuredPhotos: [],
+      dateOfBirth: "1998-06-12",
+      gender: "MALE",
+      isOnline: false,
+      showActiveStatus: true,
+      twoFactorEnabled: false,
+      defaultPostAudience: "PUBLIC",
+      profileVisibility: "PUBLIC",
+      isDeactivated: false,
+      friendCount: 1,
+      followerCount: 615,
+    },
+    {
+      userId: "usr_priya",
+      firstName: "Priya",
+      lastName: "Nair",
+      email: "priya@faceback.dev",
+      passwordHash: pwHash,
+      username: "priya.nair",
+      displayName: "Priya Nair",
+      avatarUrl:
+        "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80",
+      coverUrl:
+        "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1400&q=80",
+      coverPositionY: 50,
+      bio: "AI Researcher & Technical Writer.",
+      pronouns: "she/her",
+      workplace: "DeepResearch AI",
+      roleTitle: "Research Scientist",
+      education: "IISc Bengaluru",
+      currentCity: "Bengaluru, India",
+      hometown: "Kochi, India",
+      relationship: "Married",
+      website: "",
+      hobbies: ["LLM Eval", "Classical Music", "Baking"],
+      travelPlans: ["Vienna"],
+      favoriteQuotes: "Curiosity compounds.",
+      featuredPhotos: [],
+      dateOfBirth: "1997-02-28",
+      gender: "FEMALE",
+      isOnline: true,
+      showActiveStatus: true,
+      twoFactorEnabled: true,
+      defaultPostAudience: "PUBLIC",
+      profileVisibility: "PUBLIC",
+      isDeactivated: false,
+      friendCount: 1,
+      followerCount: 1120,
+    },
+  ];
+
+  const friendships: FriendshipEdge[] = [
+    {
+      id: "fr_1",
+      requesterId: "usr_siddhi",
+      addresseeId: "usr_aanya",
+      status: "ACCEPTED",
+      tier: "CLOSE_FRIEND",
+      isFavorite: true,
+    },
+    {
+      id: "fr_2",
+      requesterId: "usr_siddhi",
+      addresseeId: "usr_maya",
+      status: "ACCEPTED",
+      tier: "STANDARD",
+      isFavorite: false,
+    },
+    {
+      id: "fr_3",
+      requesterId: "usr_siddhi",
+      addresseeId: "usr_priya",
+      status: "ACCEPTED",
+      tier: "ACQUAINTANCE",
+      isFavorite: false,
+    },
+    {
+      id: "fr_4",
+      requesterId: "usr_rohan",
+      addresseeId: "usr_siddhi",
+      status: "PENDING",
+      tier: "STANDARD",
+      isFavorite: false,
+    },
+    {
+      id: "fr_5",
+      requesterId: "usr_aanya",
+      addresseeId: "usr_maya",
+      status: "ACCEPTED",
+      tier: "STANDARD",
+      isFavorite: false,
+    },
+  ];
+
+  const follows = [
+    { followerId: "usr_siddhi", followingId: "usr_aanya", isFavorite: true },
+    { followerId: "usr_siddhi", followingId: "usr_maya", isFavorite: false },
+  ];
+
+  const posts: PostItem[] = [
+    {
+      id: "post_1",
+      authorId: "usr_siddhi",
+      authorName: "Siddhinath Chakraborty",
+      authorUsername: "siddhinath",
+      authorAvatar: "/images/siddhi-avatar.jpg",
+      authorVerified: true,
+      content:
+        "Shipped the full-stack Faceback architecture today! Built with Next.js App Router, Prisma PostgreSQL schema, TanStack Query optimistic updates, Framer Motion 7-reaction dock, Stories viewer, Messenger dock, Reels, Groups, Pages, and Marketplace.",
+      feelingActivity: "celebrating Launch Day",
+      checkInLocation: "Kolkata, India",
+      taggedUsers: [{ id: "usr_aanya", name: "Aanya Sen" }],
+      audience: "PUBLIC",
+      excludedUserIds: [],
+      allowedUserIds: [],
+      media: [
+        {
+          id: "m_1",
+          url: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1000&q=80",
+          mediaType: "IMAGE",
+          caption: "TypeScript App Router + Prisma Architecture",
+        },
+        {
+          id: "m_2",
+          url: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=1000&q=80",
+          mediaType: "IMAGE",
+          caption: "Dark & Light Mode visual system",
+        },
+        {
+          id: "m_3",
+          url: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1000&q=80",
+          mediaType: "IMAGE",
+          caption: "Real-time Messenger workspace",
+        },
+        {
+          id: "m_4",
+          url: "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?auto=format&fit=crop&w=1000&q=80",
+          mediaType: "IMAGE",
+          caption: "End-to-end privacy controls",
+        },
+        {
+          id: "m_5",
+          url: "https://images.unsplash.com/photo-1504639725590-34d0984388bd?auto=format&fit=crop&w=1000&q=80",
+          mediaType: "IMAGE",
+          caption: "Live deployment metrics",
+        },
+      ],
+      reactions: {
+        usr_aanya: "LOVE",
+        usr_rohan: "WOW",
+        usr_maya: "CARE",
+        usr_priya: "LIKE",
+      },
+      comments: [
+        {
+          id: "cmt_1",
+          postId: "post_1",
+          authorId: "usr_aanya",
+          authorName: "Aanya Sen",
+          authorAvatar:
+            "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80",
+          authorBadge: "Top Fan",
+          content: "The hover reaction dock animations and dark mode contrast look super crisp @Siddhinath!",
+          isPinned: true,
+          reactionCount: 4,
+          viewerReaction: "LOVE",
+          createdAt: hoursAgo(1.5),
+          replies: [
+            {
+              id: "cmt_1_1",
+              postId: "post_1",
+              authorId: "usr_siddhi",
+              authorName: "Siddhinath Chakraborty",
+              authorAvatar: "/images/siddhi-avatar.jpg",
+              authorBadge: "Author",
+              parentCommentId: "cmt_1",
+              content: "Thanks Aanya! Your design system tokens made all the difference.",
+              isPinned: false,
+              reactionCount: 2,
+              viewerReaction: null,
+              createdAt: hoursAgo(1),
+              replies: [],
+            },
+          ],
+        },
+      ],
+      shareCount: 14,
+      isPinned: true,
+      isSaved: true,
+      notificationsOn: true,
+      createdAt: hoursAgo(2),
+    },
+    {
+      id: "post_2",
+      authorId: "usr_aanya",
+      authorName: "Aanya Sen",
+      authorUsername: "aanya.sen",
+      authorAvatar:
+        "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80",
+      content:
+        "Morning coffee & design critiques in Indiranagar! Which color system do you prefer for productivity apps—warm daylight or OLED charcoal?",
+      backgroundPreset: "linear-gradient(135deg, #1877F2 0%, #7C3AED 100%)",
+      taggedUsers: [],
+      audience: "FRIENDS",
+      excludedUserIds: [],
+      allowedUserIds: [],
+      media: [],
+      poll: {
+        question: "Preferred workspace theme for daily coding/design?",
+        options: [
+          { id: "opt_1", label: "Crisp Light Mode (#F0F2F5)", voterIds: ["usr_aanya"] },
+          { id: "opt_2", label: "True Facebook Dark Mode (#18191A)", voterIds: ["usr_siddhi", "usr_rohan"] },
+          { id: "opt_3", label: "Auto-switch at sunset", voterIds: ["usr_maya"] },
+        ],
+      },
+      reactions: {
+        usr_siddhi: "CARE",
+        usr_maya: "LIKE",
+      },
+      comments: [],
+      shareCount: 3,
+      isPinned: false,
+      isSaved: false,
+      notificationsOn: true,
+      createdAt: hoursAgo(5),
+    },
+    {
+      id: "post_3",
+      authorId: "usr_siddhi",
+      authorName: "Siddhinath Chakraborty",
+      authorUsername: "siddhinath",
+      authorAvatar: "/images/siddhi-avatar.jpg",
+      pageId: "page_siddhi_ai",
+      pageName: "Siddhi AI Lab",
+      content:
+        "Open-source deep dive: how we build ultra-low-latency hybrid retrieval + interactive social feeds with cursor pagination and optimistic UI.",
+      taggedUsers: [],
+      audience: "PUBLIC",
+      excludedUserIds: [],
+      allowedUserIds: [],
+      media: [],
+      linkPreview: {
+        url: "https://github.com/siddhi7921",
+        title: "Siddhinath Chakraborty — Open Source AI & Full-Stack Portfolio",
+        description: "Explore full-stack AI applications, Next.js App Router architectures, and production deployments.",
+        image:
+          "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1000&q=80",
+      },
+      reactions: {
+        usr_rohan: "LIKE",
+        usr_priya: "WOW",
+      },
+      comments: [],
+      shareCount: 9,
+      isPinned: false,
+      isSaved: false,
+      notificationsOn: true,
+      createdAt: hoursAgo(11),
+    },
+    {
+      id: "post_4",
+      authorId: "usr_maya",
+      authorName: "Maya Patel",
+      authorUsername: "maya.patel",
+      authorAvatar:
+        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+      groupId: "grp_ai_builders",
+      groupName: "AI Builders Guild",
+      content:
+        "Golden hour shots from Ladakh before editing our next Reel! Captured at 4,200m altitude — drop your favorite frame below.",
+      checkInLocation: "Pangong Lake, Ladakh",
+      taggedUsers: [],
+      audience: "PUBLIC",
+      excludedUserIds: [],
+      allowedUserIds: [],
+      media: [
+        {
+          id: "m_6",
+          url: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1000&q=80",
+          mediaType: "IMAGE",
+          caption: "Alpine reflections",
+        },
+        {
+          id: "m_7",
+          url: "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1000&q=80",
+          mediaType: "IMAGE",
+          caption: "Sunrise ridge",
+        },
+      ],
+      reactions: {
+        usr_siddhi: "LOVE",
+        usr_aanya: "WOW",
+      },
+      comments: [],
+      shareCount: 6,
+      isPinned: false,
+      isSaved: false,
+      notificationsOn: true,
+      createdAt: hoursAgo(18),
+    },
+    {
+      id: "post_5_memory",
+      authorId: "usr_siddhi",
+      authorName: "Siddhinath Chakraborty",
+      authorUsername: "siddhinath",
+      authorAvatar: "/images/siddhi-avatar.jpg",
+      content:
+        "Two years ago today: wrote my very first neural network & Flask social network prototype! Amazing how far the journey has come.",
+      lifeEvent: {
+        title: "Started B.Tech CSE (AI & ML) Journey",
+        icon: "GraduationCap",
+      },
+      taggedUsers: [],
+      audience: "PUBLIC",
+      excludedUserIds: [],
+      allowedUserIds: [],
+      media: [
+        {
+          id: "m_mem_1",
+          url: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1000&q=80",
+          mediaType: "IMAGE",
+          caption: "First hackathon team photo",
+        },
+      ],
+      reactions: {
+        usr_aanya: "LOVE",
+        usr_priya: "CARE",
+      },
+      comments: [],
+      shareCount: 5,
+      isPinned: false,
+      isSaved: false,
+      notificationsOn: true,
+      isMemoryYearsAgo: 2,
+      createdAt: yearsAgo(2),
+    },
+    {
+      id: "post_6_private",
+      authorId: "usr_siddhi",
+      authorName: "Siddhinath Chakraborty",
+      authorUsername: "siddhinath",
+      authorAvatar: "/images/siddhi-avatar.jpg",
+      content: "Personal notes for upcoming architecture interview prep — visible only to me.",
+      taggedUsers: [],
+      audience: "ONLY_ME",
+      excludedUserIds: [],
+      allowedUserIds: [],
+      media: [],
+      reactions: {},
+      comments: [],
+      shareCount: 0,
+      isPinned: false,
+      isSaved: false,
+      notificationsOn: false,
+      createdAt: hoursAgo(26),
+    },
+  ];
+
+  const stories: StoryItem[] = [
+    {
+      id: "st_1",
+      authorId: "usr_siddhi",
+      authorName: "Siddhinath Chakraborty",
+      authorAvatar: "/images/siddhi-avatar.jpg",
+      mediaType: "IMAGE",
+      mediaUrl:
+        "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80",
+      text: "Shipping Faceback 2.0",
+      fontStyle: "bold",
+      sticker: "🚀 Launch",
+      musicTrack: "Midnight City • Synthwave Mix",
+      audience: "PUBLIC",
+      viewerIds: ["usr_aanya", "usr_maya"],
+      reactions: { usr_aanya: "LOVE" },
+      createdAt: hoursAgo(3),
+      expiresAt: hoursFromNow(21),
+    },
+    {
+      id: "st_2",
+      authorId: "usr_aanya",
+      authorName: "Aanya Sen",
+      authorAvatar:
+        "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80",
+      mediaType: "TEXT",
+      text: "Good design feels invisible until you try to live without it ✨",
+      gradient: "linear-gradient(135deg, #FF512F 0%, #DD2476 100%)",
+      fontStyle: "serif",
+      sticker: "✨ Inspiration",
+      musicTrack: "Lo-Fi Sunset Beats",
+      audience: "FRIENDS",
+      viewerIds: [],
+      reactions: {},
+      createdAt: hoursAgo(2),
+      expiresAt: hoursFromNow(22),
+    },
+    {
+      id: "st_3",
+      authorId: "usr_maya",
+      authorName: "Maya Patel",
+      authorAvatar:
+        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+      mediaType: "IMAGE",
+      mediaUrl:
+        "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80",
+      text: "Ladakh Sunrise 🏔️",
+      fontStyle: "sans",
+      sticker: "📍 Ladakh",
+      audience: "PUBLIC",
+      viewerIds: [],
+      reactions: {},
+      createdAt: hoursAgo(6),
+      expiresAt: hoursFromNow(18),
+    },
+  ];
+
+  const reels: ReelItem[] = [
+    {
+      id: "reel_1",
+      authorId: "usr_maya",
+      authorName: "Maya Patel",
+      authorAvatar:
+        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+      videoUrl: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+      posterUrl:
+        "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=700&q=80",
+      caption: "Spring botanical macro timelapse captured at 120fps 🌸 #NatureReels",
+      audioTrack: "Original Audio • Maya Patel",
+      durationSec: 12,
+      reactions: { usr_siddhi: "LOVE", usr_aanya: "WOW" },
+      comments: [
+        {
+          id: "rc_1",
+          postId: "reel_1",
+          authorId: "usr_aanya",
+          authorName: "Aanya Sen",
+          authorAvatar:
+            "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80",
+          content: "The color grading on this is stunning!",
+          isPinned: false,
+          reactionCount: 2,
+          createdAt: hoursAgo(4),
+          replies: [],
+        },
+      ],
+      shareCount: 22,
+      isSaved: false,
+      isFollowingAuthor: true,
+      createdAt: hoursAgo(8),
+    },
+    {
+      id: "reel_2",
+      authorId: "usr_siddhi",
+      authorName: "Siddhinath Chakraborty",
+      authorAvatar: "/images/siddhi-avatar.jpg",
+      videoUrl: "https://www.w3schools.com/html/mov_bbb.mp4",
+      posterUrl:
+        "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=700&q=80",
+      caption: "Desk setup & late night Next.js + Prisma live build session ⚡ #DevLife",
+      audioTrack: "Lofi Coding Groove • Beatmaker",
+      durationSec: 15,
+      reactions: { usr_rohan: "LIKE", usr_priya: "WOW" },
+      comments: [],
+      shareCount: 11,
+      isSaved: true,
+      isFollowingAuthor: false,
+      createdAt: hoursAgo(14),
+    },
+  ];
+
+  const groups: GroupItem[] = [
+    {
+      id: "grp_ai_builders",
+      name: "AI Builders Guild",
+      slug: "ai-builders-guild",
+      description:
+        "Community of full-stack AI engineers, LLM researchers, and product builders sharing architectures, benchmarks, and weekly demos.",
+      coverUrl:
+        "https://images.unsplash.com/photo-1620712943543-bcc4688e7485?auto=format&fit=crop&w=1400&q=80",
+      privacy: "PUBLIC",
+      visibility: "VISIBLE",
+      rules: [
+        "Share reproducible benchmarks or source code when posting demos.",
+        "Be constructive and respectful during architecture critiques.",
+        "No spam or unverified crypto promotions.",
+      ],
+      flaggedKeywords: ["spam", "giveaway", "crypto-airdrop"],
+      requirePostApproval: false,
+      memberCount: 1842,
+      viewerRole: "ADMIN",
+      viewerStatus: "APPROVED",
+      members: [
+        { userId: "usr_siddhi", name: "Siddhinath Chakraborty", avatar: "/images/siddhi-avatar.jpg", role: "ADMIN", status: "APPROVED" },
+        { userId: "usr_aanya", name: "Aanya Sen", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80", role: "MODERATOR", status: "APPROVED" },
+        { userId: "usr_maya", name: "Maya Patel", avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80", role: "TOP_CONTRIBUTOR", status: "APPROVED" },
+        { userId: "usr_liam", name: "Liam Brooks", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80", role: "MEMBER", status: "PENDING" },
+      ],
+      events: [
+        { id: "ge_1", title: "Weekly Demo Day: Next.js + Agents", date: "Saturday 7:00 PM IST", location: "Online Livestream" },
+      ],
+      files: [
+        { id: "gf_1", name: "Production_RAG_Checklist_v3.pdf", size: "1.4 MB", uploadedBy: "Siddhinath Chakraborty" },
+        { id: "gf_2", name: "Design_Tokens_Figma_Spec.json", size: "218 KB", uploadedBy: "Aanya Sen" },
+      ],
+      createdAt: hoursAgo(200),
+    },
+    {
+      id: "grp_photo_club",
+      name: "Campus Photography Club",
+      slug: "campus-photography-club",
+      description: "Private group for visual storytellers, camera gear swaps, and weekend photowalks.",
+      coverUrl:
+        "https://images.unsplash.com/photo-1502920917128-1aa500764cbd?auto=format&fit=crop&w=1400&q=80",
+      privacy: "PRIVATE",
+      visibility: "VISIBLE",
+      rules: ["Credit the photographer when sharing shots.", "Keep critiques constructive."],
+      flaggedKeywords: [],
+      requirePostApproval: true,
+      memberCount: 412,
+      viewerRole: "NONE",
+      viewerStatus: "NONE",
+      members: [
+        { userId: "usr_maya", name: "Maya Patel", avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80", role: "ADMIN", status: "APPROVED" },
+      ],
+      events: [],
+      files: [],
+      createdAt: hoursAgo(400),
+    },
+  ];
+
+  const pages: PageItem[] = [
+    {
+      id: "page_siddhi_ai",
+      ownerId: "usr_siddhi",
+      name: "Siddhi AI Lab",
+      slug: "siddhi-ai-lab",
+      category: "Science & Technology",
+      bio: "Building practical open-source AI agents, document OCR pipelines, and high-craft Next.js applications.",
+      avatarUrl: "/images/siddhi-avatar.jpg",
+      coverUrl:
+        "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1400&q=80",
+      website: "https://github.com/siddhi7921",
+      email: "siddhinath@faceback.dev",
+      phone: "+91 98765 43210",
+      followerCount: 4280,
+      likeCount: 3910,
+      isFollowing: true,
+      reviews: [
+        {
+          id: "rev_1",
+          authorName: "Priya Nair",
+          rating: 5,
+          comment: "Super clean open-source engineering and well-documented architecture!",
+          createdAt: hoursAgo(48),
+        },
+      ],
+      services: [
+        { id: "srv_1", title: "Full-Stack AI Architecture Audit", price: "$250", description: "End-to-end Next.js, Prisma, and LLM pipeline review." },
+        { id: "srv_2", title: "Custom Agentic MVP Build", price: "$950", description: "Production web interface + tool-calling workflows." },
+      ],
+      insights: {
+        postReach: 28450,
+        engagement: 3912,
+        followerGrowthPct: 18.4,
+      },
+      createdAt: hoursAgo(500),
+    },
+  ];
+
+  const listings: MarketplaceListingItem[] = [
+    {
+      id: "lst_1",
+      sellerId: "usr_rohan",
+      sellerName: "Rohan Verma",
+      sellerAvatar:
+        "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
+      sellerJoinedYear: 2019,
+      title: "MacBook Pro 14\" M3 Pro (18GB / 512GB)",
+      priceCents: 145000,
+      currency: "USD",
+      category: "Electronics",
+      condition: "LIKE_NEW",
+      description: "Mint condition, battery cycle count 24, original MagSafe charger & box included. Ideal for heavy TypeScript & Docker builds.",
+      location: "Hyderabad, India",
+      radiusKm: 25,
+      imageUrls: [
+        "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=900&q=80",
+        "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=900&q=80",
+      ],
+      isSold: false,
+      isSaved: true,
+      createdAt: hoursAgo(7),
+    },
+    {
+      id: "lst_2",
+      sellerId: "usr_maya",
+      sellerName: "Maya Patel",
+      sellerAvatar:
+        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+      sellerJoinedYear: 2020,
+      title: "Sony Alpha A7 IV Mirrorless Body + 35mm Lens",
+      priceCents: 198000,
+      currency: "USD",
+      category: "Electronics",
+      condition: "GOOD",
+      description: "Lightly used for travel reels, zero sensor dust, includes two extra batteries and dual charger.",
+      location: "Mumbai, India",
+      radiusKm: 40,
+      imageUrls: [
+        "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=900&q=80",
+      ],
+      isSold: false,
+      isSaved: false,
+      createdAt: hoursAgo(12),
+    },
+    {
+      id: "lst_3",
+      sellerId: "usr_aanya",
+      sellerName: "Aanya Sen",
+      sellerAvatar:
+        "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80",
+      sellerJoinedYear: 2018,
+      title: "Ergonomic Mesh Office Chair",
+      priceCents: 22000,
+      currency: "USD",
+      category: "Home Goods",
+      condition: "LIKE_NEW",
+      description: "Lumbar support, breathable mesh back, adjustable 4D armrests. Pickup near Indiranagar.",
+      location: "Bengaluru, India",
+      radiusKm: 15,
+      imageUrls: [
+        "https://images.unsplash.com/photo-1580480055273-228ff5388ef8?auto=format&fit=crop&w=900&q=80",
+      ],
+      isSold: false,
+      isSaved: false,
+      createdAt: hoursAgo(20),
+    },
+    {
+      id: "lst_4",
+      sellerId: "usr_liam",
+      sellerName: "Liam Brooks",
+      sellerAvatar:
+        "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80",
+      sellerJoinedYear: 2021,
+      title: "Vintage Mechanical Keyboard Kit (Free to Students)",
+      priceCents: 0,
+      currency: "USD",
+      category: "Free Stuff",
+      condition: "FAIR",
+      description: "Clean hot-swappable TKL frame with tactile switches. Giving away to someone building their first desk setup.",
+      location: "Kolkata, India",
+      radiusKm: 10,
+      imageUrls: [
+        "https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=900&q=80",
+      ],
+      isSold: false,
+      isSaved: false,
+      createdAt: hoursAgo(30),
+    },
+  ];
+
+  const events: EventItem[] = [
+    {
+      id: "evt_1",
+      hostId: "usr_siddhi",
+      hostName: "Siddhinath Chakraborty",
+      hostAvatar: "/images/siddhi-avatar.jpg",
+      title: "Full-Stack Next.js & AI Architecture Summit",
+      description: "Live walkthrough of App Router, Prisma PostgreSQL schema design, real-time notifications, and zero-downtime cloud deployments.",
+      coverUrl:
+        "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80",
+      format: "ONLINE",
+      location: "Faceback Live Stream",
+      startsAt: hoursFromNow(72),
+      goingCount: 184,
+      interestedCount: 412,
+      viewerRsvp: "GOING",
+      discussionPosts: [
+        {
+          id: "ed_1",
+          authorName: "Rohan Verma",
+          authorAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
+          text: "Excited for the database indexing and cursor pagination breakdown!",
+          createdAt: hoursAgo(6),
+        },
+      ],
+      createdAt: hoursAgo(40),
+    },
+    {
+      id: "evt_2",
+      hostId: "usr_aanya",
+      hostName: "Aanya Sen",
+      hostAvatar:
+        "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80",
+      title: "Bengaluru Design & Motion Systems Meetup",
+      description: "Evening networking, Framer Motion micro-interaction showcase, and portfolio reviews.",
+      coverUrl:
+        "https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=1200&q=80",
+      format: "IN_PERSON",
+      location: "Indiranagar Social, Bengaluru",
+      startsAt: hoursFromNow(120),
+      goingCount: 64,
+      interestedCount: 129,
+      viewerRsvp: "INTERESTED",
+      discussionPosts: [],
+      createdAt: hoursAgo(30),
+    },
+  ];
+
+  const conversations: ConversationItem[] = [
+    {
+      id: "conv_aanya",
+      title: "Aanya Sen",
+      isGroup: false,
+      themeColor: "#1877F2",
+      defaultEmoji: "👍",
+      participantIds: ["usr_siddhi", "usr_aanya"],
+      participants: [
+        { id: "usr_siddhi", name: "Siddhinath Chakraborty", avatar: "/images/siddhi-avatar.jpg", isOnline: true },
+        { id: "usr_aanya", name: "Aanya Sen", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80", isOnline: true },
+      ],
+      isMuted: false,
+      isArchived: false,
+      typingUserIds: [],
+      unreadCount: 1,
+      messages: [
+        {
+          id: "msg_1",
+          conversationId: "conv_aanya",
+          senderId: "usr_aanya",
+          senderName: "Aanya Sen",
+          senderAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80",
+          content: "Hey Siddhi! Did you push the dark mode tokens and Stories player?",
+          reactions: { usr_siddhi: "❤️" },
+          seenByIds: ["usr_siddhi", "usr_aanya"],
+          createdAt: hoursAgo(2),
+        },
+        {
+          id: "msg_2",
+          conversationId: "conv_aanya",
+          senderId: "usr_siddhi",
+          senderName: "Siddhinath Chakraborty",
+          senderAvatar: "/images/siddhi-avatar.jpg",
+          content: "Yes! Both `#18191A` dark mode and the full-screen Stories viewer are live now.",
+          replyTo: {
+            id: "msg_1",
+            senderName: "Aanya Sen",
+            content: "Hey Siddhi! Did you push the dark mode tokens and Stories player?",
+          },
+          reactions: { usr_aanya: "🔥" },
+          seenByIds: ["usr_siddhi", "usr_aanya"],
+          createdAt: hoursAgo(1.2),
+        },
+        {
+          id: "msg_3",
+          conversationId: "conv_aanya",
+          senderId: "usr_aanya",
+          senderName: "Aanya Sen",
+          senderAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80",
+          content: "Awesome! Let's test the floating chat dock next.",
+          reactions: {},
+          seenByIds: ["usr_aanya"],
+          createdAt: hoursAgo(0.3),
+        },
+      ],
+      updatedAt: hoursAgo(0.3),
+    },
+    {
+      id: "conv_guild",
+      title: "AI Builders Core Team",
+      isGroup: true,
+      themeColor: "#7C3AED",
+      defaultEmoji: "🚀",
+      participantIds: ["usr_siddhi", "usr_rohan", "usr_priya"],
+      participants: [
+        { id: "usr_siddhi", name: "Siddhinath Chakraborty", avatar: "/images/siddhi-avatar.jpg", isOnline: true },
+        { id: "usr_rohan", name: "Rohan Verma", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80", isOnline: true },
+        { id: "usr_priya", name: "Priya Nair", avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80", isOnline: true },
+      ],
+      isMuted: false,
+      isArchived: false,
+      typingUserIds: [],
+      unreadCount: 0,
+      messages: [
+        {
+          id: "msg_g1",
+          conversationId: "conv_guild",
+          senderId: "usr_rohan",
+          senderName: "Rohan Verma",
+          senderAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
+          content: "Prisma migrations & indexes look solid. Ready for Saturday's livestream!",
+          reactions: { usr_siddhi: "👍", usr_priya: "🚀" },
+          seenByIds: ["usr_siddhi", "usr_rohan", "usr_priya"],
+          createdAt: hoursAgo(4),
+        },
+      ],
+      updatedAt: hoursAgo(4),
+    },
+  ];
+
+  const notifications: NotificationItem[] = [
+    {
+      id: "notif_1",
+      recipientId: "usr_siddhi",
+      actorId: "usr_aanya",
+      actorName: "Aanya Sen",
+      actorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80",
+      type: "COMMENT",
+      entityType: "post",
+      entityId: "post_1",
+      message: "commented on your post: \"The hover reaction dock animations look super crisp!\"",
+      isRead: false,
+      createdAt: hoursAgo(1.5),
+    },
+    {
+      id: "notif_2",
+      recipientId: "usr_siddhi",
+      actorId: "usr_rohan",
+      actorName: "Rohan Verma",
+      actorAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80",
+      type: "FRIEND_REQUEST",
+      entityType: "user",
+      entityId: "usr_rohan",
+      message: "sent you a friend request.",
+      isRead: false,
+      createdAt: hoursAgo(3),
+    },
+    {
+      id: "notif_3",
+      recipientId: "usr_siddhi",
+      actorId: "usr_maya",
+      actorName: "Maya Patel",
+      actorAvatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
+      type: "REACTION",
+      entityType: "post",
+      entityId: "post_1",
+      message: "reacted Care to your photo collage.",
+      isRead: true,
+      createdAt: hoursAgo(5),
+    },
+    {
+      id: "notif_4",
+      recipientId: "usr_siddhi",
+      actorId: "usr_siddhi",
+      actorName: "Faceback Memories",
+      actorAvatar: "/images/siddhi-avatar.jpg",
+      type: "MEMORY",
+      entityType: "post",
+      entityId: "post_5_memory",
+      message: "You have a memory from 2 years ago today!",
+      isRead: false,
+      createdAt: hoursAgo(7),
+    },
+  ];
+
+  const savedCollections: Record<string, SavedCollectionItem[]> = {
+    usr_siddhi: [
+      {
+        id: "col_dev",
+        name: "Architecture & Code",
+        items: [
+          {
+            id: "si_1",
+            kind: "POST",
+            refId: "post_1",
+            title: "Faceback 2.0 Full-Stack Launch",
+            subtitle: "Post by Siddhinath Chakraborty",
+            thumbnail:
+              "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=600&q=80",
+            savedAt: hoursAgo(1),
+          },
+        ],
+      },
+      {
+        id: "col_gear",
+        name: "Tech Wishlist",
+        items: [
+          {
+            id: "si_2",
+            kind: "LISTING",
+            refId: "lst_1",
+            title: "MacBook Pro 14\" M3 Pro",
+            subtitle: "$1,450 • Hyderabad, India",
+            thumbnail:
+              "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=600&q=80",
+            savedAt: hoursAgo(4),
+          },
+        ],
+      },
+    ],
+  };
+
+  const activityLogs: ActivityLogItem[] = [
+    {
+      id: "act_1",
+      userId: "usr_siddhi",
+      action: "POST",
+      target: "post_1",
+      summary: "Published a 5-photo post with feeling 'celebrating Launch Day'",
+      createdAt: hoursAgo(2),
+    },
+    {
+      id: "act_2",
+      userId: "usr_siddhi",
+      action: "REACTION",
+      target: "post_2",
+      summary: "Reacted Care to Aanya Sen's poll post",
+      createdAt: hoursAgo(4.5),
+    },
+    {
+      id: "act_3",
+      userId: "usr_siddhi",
+      action: "COMMENT",
+      target: "post_1",
+      summary: "Replied to Aanya Sen's comment",
+      createdAt: hoursAgo(1),
+    },
+  ];
+
+  const sessions: Record<string, ActiveSessionRecord[]> = {
+    usr_siddhi: [
+      {
+        id: "sess_win",
+        deviceName: "Chrome 132 • Windows 11",
+        location: "Kolkata, India",
+        ipAddress: "103.21.124.88",
+        lastSeenAt: nowIso(),
+        isCurrent: true,
+      },
+      {
+        id: "sess_ios",
+        deviceName: "Faceback iOS App • iPhone 16 Pro",
+        location: "Kolkata, India",
+        ipAddress: "103.21.124.91",
+        lastSeenAt: hoursAgo(6),
+        isCurrent: false,
+      },
+    ],
+  };
+
+  const searchHistory: Record<string, string[]> = {
+    usr_siddhi: ["Aanya Sen", "AI Builders Guild", "MacBook Pro M3", "Next.js Summit"],
+  };
+
+  return {
+    users,
+    friendships,
+    follows,
+    blocks: [],
+    posts,
+    stories,
+    reels,
+    groups,
+    pages,
+    listings,
+    events,
+    conversations,
+    notifications,
+    savedCollections,
+    activityLogs,
+    sessions,
+    searchHistory,
+  };
+}

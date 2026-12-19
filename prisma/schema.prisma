@@ -1,0 +1,640 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  FEMALE
+  MALE
+  CUSTOM
+  PREFER_NOT_TO_SAY
+}
+
+enum AudienceVisibility {
+  PUBLIC
+  FRIENDS
+  FRIENDS_EXCEPT
+  SPECIFIC_FRIENDS
+  ONLY_ME
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum FriendTier {
+  STANDARD
+  CLOSE_FRIEND
+  ACQUAINTANCE
+  RESTRICTED
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  GIF
+}
+
+enum ReactionType {
+  LIKE
+  LOVE
+  CARE
+  HAHA
+  WOW
+  SAD
+  ANGRY
+}
+
+enum GroupPrivacy {
+  PUBLIC
+  PRIVATE
+}
+
+enum GroupVisibility {
+  VISIBLE
+  HIDDEN
+}
+
+enum GroupRole {
+  ADMIN
+  MODERATOR
+  TOP_CONTRIBUTOR
+  MEMBER
+}
+
+enum GroupMemberStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ListingCondition {
+  NEW
+  LIKE_NEW
+  GOOD
+  FAIR
+}
+
+enum EventFormat {
+  IN_PERSON
+  ONLINE
+}
+
+enum RsvpStatus {
+  GOING
+  INTERESTED
+  CANT_GO
+}
+
+enum NotificationType {
+  REACTION
+  COMMENT
+  MENTION
+  FRIEND_REQUEST
+  FRIEND_ACCEPTED
+  GROUP_POST
+  GROUP_INVITE
+  EVENT_INVITE
+  PAGE_FOLLOW
+  MEMORY
+}
+
+model User {
+  id                  String   @id @default(cuid())
+  firstName           String
+  lastName            String
+  email               String?  @unique
+  phone               String?  @unique
+  passwordHash        String
+  dateOfBirth         DateTime?
+  gender              Gender   @default(PREFER_NOT_TO_SAY)
+  twoFactorEnabled    Boolean  @default(false)
+  twoFactorSecret     String?
+  isOnline            Boolean  @default(true)
+  showActiveStatus    Boolean  @default(true)
+  lastActiveAt        DateTime @default(now())
+  defaultPostAudience AudienceVisibility @default(FRIENDS)
+  profileVisibility   AudienceVisibility @default(PUBLIC)
+  isDeactivated       Boolean  @default(false)
+  scheduledDeletionAt DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  profile               Profile?
+  sessions              UserSession[]
+  sentFriendRequests    Friendship[]            @relation("FriendshipRequester")
+  receivedFriendRequests Friendship[]           @relation("FriendshipAddressee")
+  following             Follow[]                @relation("FollowFollower")
+  followers             Follow[]                @relation("FollowTarget")
+  blocksInitiated       Block[]                 @relation("BlockBlocker")
+  blocksReceived        Block[]                 @relation("BlockBlocked")
+  posts                 Post[]
+  reactions             Reaction[]
+  comments              Comment[]
+  stories               Story[]
+  storyViews            StoryView[]
+  reels                 Reel[]
+  conversations         ConversationParticipant[]
+  messages              Message[]
+  messageReactions      MessageReaction[]
+  groupMemberships      GroupMember[]
+  ownedPages            Page[]                  @relation("PageOwner")
+  pageFollows           PageFollower[]
+  listings              MarketplaceListing[]
+  hostedEvents          Event[]                 @relation("EventHost")
+  eventRsvps            EventRsvp[]
+  savedCollections      SavedCollection[]
+  savedItems            SavedItem[]
+  notificationsReceived Notification[]          @relation("NotificationRecipient")
+  notificationsActed    Notification[]          @relation("NotificationActor")
+  activityLogs          ActivityLog[]
+  searchHistory         SearchHistory[]
+}
+
+model Profile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  username       String   @unique
+  displayName    String
+  avatarUrl      String   @default("/api/media/avatar-default")
+  coverUrl       String   @default("")
+  coverPositionY Int      @default(50)
+  bio            String   @default("")
+  pronouns       String   @default("")
+  workplace      String   @default("")
+  roleTitle      String   @default("")
+  education      String   @default("")
+  currentCity    String   @default("")
+  hometown       String   @default("")
+  relationship   String   @default("")
+  website        String   @default("")
+  hobbies        String[] @default([])
+  travelPlans    String[] @default([])
+  favoriteQuotes String   @default("")
+  featuredPhotos String[] @default([])
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UserSession {
+  id         String   @id @default(cuid())
+  userId     String
+  deviceName String
+  location   String
+  ipAddress  String
+  lastSeenAt DateTime @default(now())
+  revokedAt  DateTime?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Friendship {
+  id          String           @id @default(cuid())
+  requesterId String
+  addresseeId String
+  status      FriendshipStatus @default(PENDING)
+  tier        FriendTier       @default(STANDARD)
+  isFavorite  Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  requester User @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addressee User @relation("FriendshipAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, addresseeId])
+  @@index([addresseeId, status])
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  isFavorite  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("FollowFollower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("FollowTarget", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+}
+
+model Block {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("BlockBlocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("BlockBlocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+}
+
+model Post {
+  id               String             @id @default(cuid())
+  authorId         String
+  pageId           String?
+  groupId          String?
+  eventId          String?
+  content          String             @default("")
+  backgroundPreset String?
+  feelingActivity  String?
+  checkInLocation  String?
+  taggedUserIds    String[]           @default([])
+  audience         AudienceVisibility @default(PUBLIC)
+  excludedUserIds  String[]           @default([])
+  allowedUserIds   String[]           @default([])
+  linkUrl          String?
+  linkTitle        String?
+  linkDescription  String?
+  linkImage        String?
+  pollQuestion     String?
+  pollOptions      Json?
+  lifeEventTitle   String?
+  lifeEventIcon    String?
+  sharedPostId     String?
+  isPinned         Boolean            @default(false)
+  isApproved       Boolean            @default(true)
+  notificationsOn  Boolean            @default(true)
+  shareCount       Int                @default(0)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  author     User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  page       Page?        @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  group      Group?       @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  event      Event?       @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  sharedPost Post?        @relation("SharedPost", fields: [sharedPostId], references: [id], onDelete: SetNull)
+  reshares   Post[]       @relation("SharedPost")
+  media      PostMedia[]
+  reactions  Reaction[]
+  comments   Comment[]
+  savedItems SavedItem[]
+
+  @@index([authorId, createdAt(sort: Desc)])
+  @@index([groupId, createdAt(sort: Desc)])
+  @@index([pageId, createdAt(sort: Desc)])
+}
+
+model PostMedia {
+  id        String    @id @default(cuid())
+  postId    String
+  url       String
+  mediaType MediaType @default(IMAGE)
+  caption   String    @default("")
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+}
+
+model Reaction {
+  id        String       @id @default(cuid())
+  userId    String
+  postId    String?
+  commentId String?
+  reelId    String?
+  type      ReactionType @default(LIKE)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post    Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  reel    Reel?    @relation(fields: [reelId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@unique([userId, commentId])
+  @@unique([userId, reelId])
+}
+
+model Comment {
+  id              String   @id @default(cuid())
+  postId          String?
+  reelId          String?
+  authorId        String
+  parentCommentId String?
+  content         String
+  mediaUrl        String?
+  mentionedIds    String[] @default([])
+  isPinned        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  post          Post?      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reel          Reel?      @relation(fields: [reelId], references: [id], onDelete: Cascade)
+  author        User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parentComment Comment?   @relation("CommentReplies", fields: [parentCommentId], references: [id], onDelete: Cascade)
+  replies       Comment[]  @relation("CommentReplies")
+  reactions     Reaction[]
+
+  @@index([postId, createdAt])
+  @@index([reelId, createdAt])
+}
+
+model Story {
+  id         String             @id @default(cuid())
+  authorId   String
+  mediaUrl   String?
+  mediaType  MediaType          @default(IMAGE)
+  text       String?
+  gradient   String?
+  fontStyle  String             @default("sans")
+  sticker    String?
+  musicTrack String?
+  audience   AudienceVisibility @default(FRIENDS)
+  expiresAt  DateTime
+  createdAt  DateTime           @default(now())
+
+  author User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  views  StoryView[]
+
+  @@index([authorId, expiresAt])
+}
+
+model StoryView {
+  id        String       @id @default(cuid())
+  storyId   String
+  viewerId  String
+  reaction  ReactionType?
+  viewedAt  DateTime     @default(now())
+
+  story  Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  viewer User  @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, viewerId])
+}
+
+model Reel {
+  id          String     @id @default(cuid())
+  authorId    String
+  videoUrl    String
+  posterUrl   String?
+  caption     String     @default("")
+  audioTrack  String     @default("Original Audio")
+  durationSec Int        @default(15)
+  shareCount  Int        @default(0)
+  createdAt   DateTime   @default(now())
+
+  author     User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  reactions  Reaction[]
+  comments   Comment[]
+  savedItems SavedItem[]
+}
+
+model Conversation {
+  id           String   @id @default(cuid())
+  title        String?
+  isGroup      Boolean  @default(false)
+  themeColor   String   @default("#1877F2")
+  defaultEmoji String   @default("👍")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  participants ConversationParticipant[]
+  messages     Message[]
+}
+
+model ConversationParticipant {
+  id             String    @id @default(cuid())
+  conversationId String
+  userId         String
+  isMuted        Boolean   @default(false)
+  isArchived     Boolean   @default(false)
+  lastReadAt     DateTime?
+  joinedAt       DateTime  @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+}
+
+model Message {
+  id              String   @id @default(cuid())
+  conversationId  String
+  senderId        String
+  content         String   @default("")
+  attachmentUrl   String?
+  attachmentType  String?
+  replyToId       String?
+  sharedListingId String?
+  sharedPostId    String?
+  createdAt       DateTime @default(now())
+
+  conversation Conversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User              @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo      Message?          @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      Message[]         @relation("MessageReply")
+  reactions    MessageReaction[]
+
+  @@index([conversationId, createdAt])
+}
+
+model MessageReaction {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+}
+
+model Group {
+  id                  String          @id @default(cuid())
+  name                String
+  slug                String          @unique
+  description         String          @default("")
+  coverUrl            String          @default("")
+  privacy             GroupPrivacy    @default(PUBLIC)
+  visibility          GroupVisibility @default(VISIBLE)
+  rules               String[]        @default([])
+  flaggedKeywords     String[]        @default([])
+  requirePostApproval Boolean         @default(false)
+  createdAt           DateTime        @default(now())
+
+  members GroupMember[]
+  posts   Post[]
+}
+
+model GroupMember {
+  id       String            @id @default(cuid())
+  groupId  String
+  userId   String
+  role     GroupRole         @default(MEMBER)
+  status   GroupMemberStatus @default(APPROVED)
+  joinedAt DateTime          @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+}
+
+model Page {
+  id          String   @id @default(cuid())
+  ownerId     String
+  name        String
+  slug        String   @unique
+  category    String
+  bio         String   @default("")
+  avatarUrl   String   @default("")
+  coverUrl    String   @default("")
+  website     String   @default("")
+  email       String   @default("")
+  phone       String   @default("")
+  reviews     Json?
+  createdAt   DateTime @default(now())
+
+  owner     User           @relation("PageOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  followers PageFollower[]
+  posts     Post[]
+}
+
+model PageFollower {
+  id        String   @id @default(cuid())
+  pageId    String
+  userId    String
+  liked     Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  page Page @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, userId])
+}
+
+model MarketplaceListing {
+  id          String           @id @default(cuid())
+  sellerId    String
+  title       String
+  priceCents  Int
+  currency    String           @default("USD")
+  category    String
+  condition   ListingCondition @default(GOOD)
+  description String
+  location    String
+  radiusKm    Int              @default(25)
+  imageUrls   String[]         @default([])
+  isSold      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  seller     User        @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  savedItems SavedItem[]
+
+  @@index([category, createdAt(sort: Desc)])
+}
+
+model Event {
+  id          String      @id @default(cuid())
+  hostId      String
+  title       String
+  description String
+  coverUrl    String      @default("")
+  format      EventFormat @default(IN_PERSON)
+  location    String
+  startsAt    DateTime
+  endsAt      DateTime?
+  coHostIds   String[]    @default([])
+  createdAt   DateTime    @default(now())
+
+  host  User        @relation("EventHost", fields: [hostId], references: [id], onDelete: Cascade)
+  rsvps EventRsvp[]
+  posts Post[]
+}
+
+model EventRsvp {
+  id        String     @id @default(cuid())
+  eventId   String
+  userId    String
+  status    RsvpStatus @default(INTERESTED)
+  updatedAt DateTime   @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+}
+
+model SavedCollection {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  createdAt DateTime @default(now())
+
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items SavedItem[]
+}
+
+model SavedItem {
+  id           String   @id @default(cuid())
+  userId       String
+  collectionId String?
+  postId       String?
+  reelId       String?
+  listingId    String?
+  createdAt    DateTime @default(now())
+
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collection SavedCollection?    @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+  post       Post?               @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reel       Reel?               @relation(fields: [reelId], references: [id], onDelete: Cascade)
+  listing    MarketplaceListing? @relation(fields: [listingId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id          String           @id @default(cuid())
+  recipientId String
+  actorId     String
+  type        NotificationType
+  entityType  String
+  entityId    String
+  message     String
+  isRead      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  recipient User @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor     User @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, isRead, createdAt(sort: Desc)])
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String
+  target    String
+  summary   String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model SearchHistory {
+  id        String   @id @default(cuid())
+  userId    String
+  query     String
+  category  String   @default("ALL")
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
